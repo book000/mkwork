@@ -54,7 +54,8 @@ Key behavior (verify in `mkwork.sh` before changing):
 ## Conventions
 
 - Stay POSIX `sh`: no bashisms (`[[ ]]`, `local`, arrays, `function`, `$'...'`). Quote every variable expansion.
-- Prefix new functions with `mkwork__`. Because POSIX `sh` has no `local`, scratch variables in the existing functions are shared with the calling shell; do not reuse names of variables the user may have set.
+- Prefix new functions with `mkwork__`.
+- Any function reachable from `mkwork()` that assigns variables must run in a subshell (pure-output functions such as `mkwork__usage`, which only prints a heredoc, may be called directly) so scratch variables never leak into the caller's shell. Either define it with a `( ... )` body (as `mkwork__install_file`, `mkwork__cmd_select` and `mkwork__create_dir` do) or have `mkwork()` call it inside `( ... )` or `$( ... )` (as for `mkwork__cmd_install`, `mkwork__cmd_update`, `mkwork__cmd_uninstall`, `mkwork__cmd_doctor` and `mkwork__maybe_check_update`). Return results through stdout, not through variables. Do not add a `{ }` function that assigns variables and is called directly by `mkwork()`. Only `cd`, the `--update` re-source and `MKWORK_SOURCE_PATH` run in the caller's shell.
 - On failure, print a message to stderr and `return 1`. Never `exit`, because the script is sourced into the user's shell.
 - The core feature (create directory and `cd`) must not depend on `curl`, `jq` or checksum tools; those are only for install, update and update checks.
 - Validate user-controlled values that are written to files or used in URLs (see the `--repo` format check).
